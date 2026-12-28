@@ -1,0 +1,21 @@
+name: oss-check
+on: {push: {branches: ['ci/**']}}
+permissions: {contents: read}
+jobs:
+  t:
+    runs-on: windows-latest
+    defaults: {run: {shell: bash}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 3}
+      - uses: actions/setup-go@v5
+        with: {go-version-file: go.mod}
+      - run: gofmt -l internal/shared/util
+      - name: before the fix
+        run: |
+          cp internal/shared/util/program_windows.go /tmp/p.go
+          git show 5c7fc4482dc23aae89285408f1dc5e4f81cece04:internal/shared/util/program_windows.go > internal/shared/util/program_windows.go
+          go test ./internal/shared/util/ -run ProgramCommand 2>&1 | tail -20 || true
+          cp /tmp/p.go internal/shared/util/program_windows.go
+      - name: after the fix
+        run: go vet ./internal/shared/util/ && go test ./internal/shared/util/ -run ProgramCommand -v && go test ./internal/shared/util/
